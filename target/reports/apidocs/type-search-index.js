@@ -1,0 +1,1 @@
+typeSearchIndex = [{"l":"All Classes and Interfaces","u":"allclasses-index.html"},{"p":"com.library.config","l":"DatabaseConnection"},{"p":"com.library","l":"Main"},{"p":"com.library.util","l":"MessageUtil"}];updateSearchResults();

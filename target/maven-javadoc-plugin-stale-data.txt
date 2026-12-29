@@ -1,0 +1,51 @@
+-J-Duser.language=
+-J-Duser.country=
+@options
+@packages
+-classpath
+'C:/Users/3178976/.m2/repository/org/postgresql/postgresql/42.7.8/postgresql-42.7.8.jar;C:/Users/3178976/.m2/repository/org/slf4j/slf4j-api/2.0.17/slf4j-api-2.0.17.jar'
+-encoding
+'UTF-8'
+-protected
+--release
+17
+-sourcepath
+'C:/Users/3178976/Desktop/Projects/Library_management_system/src/main/java'
+-author
+-bottom
+'Copyright &#169; 2026. All rights reserved.'
+-charset
+'UTF-8'
+-d
+'C:/Users/3178976/Desktop/Projects/Library_management_system/target/reports/apidocs'
+-docencoding
+'UTF-8'
+-doctitle
+'Library Management System 1.0-SNAPSHOT API'
+-use
+-version
+-windowtitle
+'Library Management System 1.0-SNAPSHOT API'
+com.library.config
+com.library
+com.library.util
+C:\Users\3178976\.m2\repository\org\postgresql\postgresql\42.7.8\postgresql-42.7.8.jar = 1798535014239
+C:\Users\3178976\.m2\repository\org\slf4j\slf4j-api\2.0.17\slf4j-api-2.0.17.jar = 1798535014408
+C:\Users\3178976\Desktop\Projects\Library_management_system\src\main\java = 1798533993780
+C:\Users\3178976\Desktop\Projects\Library_management_system\target\reports\apidocs\allclasses-index.html = 1798537647658
+C:\Users\3178976\Desktop\Projects\Library_management_system\target\reports\apidocs\allpackages-index.html = 1798537647662
+C:\Users\3178976\Desktop\Projects\Library_management_system\target\reports\apidocs\element-list = 1798537647575
+C:\Users\3178976\Desktop\Projects\Library_management_system\target\reports\apidocs\help-doc.html = 1798537647686
+C:\Users\3178976\Desktop\Projects\Library_management_system\target\reports\apidocs\index-all.html = 1798537647680
+C:\Users\3178976\Desktop\Projects\Library_management_system\target\reports\apidocs\index.html = 1798537647650
+C:\Users\3178976\Desktop\Projects\Library_management_system\target\reports\apidocs\jquery-ui.overrides.css = 1798537647743
+C:\Users\3178976\Desktop\Projects\Library_management_system\target\reports\apidocs\member-search-index.js = 1798537647670
+C:\Users\3178976\Desktop\Projects\Library_management_system\target\reports\apidocs\module-search-index.js = 1798537647664
+C:\Users\3178976\Desktop\Projects\Library_management_system\target\reports\apidocs\overview-summary.html = 1798537647682
+C:\Users\3178976\Desktop\Projects\Library_management_system\target\reports\apidocs\overview-tree.html = 1798537647645
+C:\Users\3178976\Desktop\Projects\Library_management_system\target\reports\apidocs\package-search-index.js = 1798537647666
+C:\Users\3178976\Desktop\Projects\Library_management_system\target\reports\apidocs\script.js = 1798537647692
+C:\Users\3178976\Desktop\Projects\Library_management_system\target\reports\apidocs\search.js = 1798537647695
+C:\Users\3178976\Desktop\Projects\Library_management_system\target\reports\apidocs\stylesheet.css = 1798537647689
+C:\Users\3178976\Desktop\Projects\Library_management_system\target\reports\apidocs\tag-search-index.js = 1798537647672
+C:\Users\3178976\Desktop\Projects\Library_management_system\target\reports\apidocs\type-search-index.js = 1798537647668
