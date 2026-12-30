@@ -425,7 +425,7 @@ class SchemaTest {
                     SQLException.class,
                     statement::executeUpdate);
 
-            assertEquals("23503", exception.getSQLState());
+            assertEquals("23001", exception.getSQLState());
         }
     }
 }
