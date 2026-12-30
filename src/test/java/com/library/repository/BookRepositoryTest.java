@@ -238,4 +238,236 @@ class BookRepositoryTest {
 
         assertEquals(title, book.getTitle());
     }
+
+
+    /**
+     * Verifies an increase in total book copies.
+     *
+     * @throws SQLException if a database operation fails
+     */
+    @Test
+    void shouldIncreaseBookCopies() throws SQLException {
+
+        Book book = repository.addBook(title, "Robert Martin", 5);
+
+        Book updated = repository.updateBookCopies(book.getId(), 8);
+
+        assertEquals(8, updated.getTotalCopies());
+        assertEquals(8, updated.getAvailableCopies());
+    }
+
+    /**
+     * Verifies a decrease in total book copies.
+     *
+     * @throws SQLException if a database operation fails
+     */
+    @Test
+    void shouldDecreaseBookCopies() throws SQLException {
+
+        Book book = repository.addBook(title, "Robert Martin", 5);
+
+        Book updated = repository.updateBookCopies(book.getId(), 3);
+
+        assertEquals(3, updated.getTotalCopies());
+        assertEquals(3, updated.getAvailableCopies());
+    }
+
+    /**
+     * Verifies borrowed copies are preserved during an increase.
+     *
+     * @throws SQLException if a database operation fails
+     */
+    @Test
+    void shouldPreserveBorrowedCopiesWhenIncreasing()
+            throws SQLException {
+
+        Book book = repository.addBook(title, "Robert Martin", 5);
+
+        setAvailableCopies(book.getId(), 3);
+
+        Book updated = repository.updateBookCopies(book.getId(), 8);
+
+        assertEquals(8, updated.getTotalCopies());
+        assertEquals(6, updated.getAvailableCopies());
+    }
+
+    /**
+     * Verifies borrowed copies are preserved during a decrease.
+     *
+     * @throws SQLException if a database operation fails
+     */
+    @Test
+    void shouldPreserveBorrowedCopiesWhenDecreasing()
+            throws SQLException {
+
+        Book book = repository.addBook(title, "Robert Martin", 5);
+
+        setAvailableCopies(book.getId(), 3);
+
+        Book updated = repository.updateBookCopies(book.getId(), 4);
+
+        assertEquals(4, updated.getTotalCopies());
+        assertEquals(2, updated.getAvailableCopies());
+    }
+
+    /**
+     * Verifies inventory can equal the borrowed copy count.
+     *
+     * @throws SQLException if a database operation fails
+     */
+    @Test
+    void shouldAllowTotalEqualToBorrowedCopies()
+            throws SQLException {
+
+        Book book = repository.addBook(title, "Robert Martin", 5);
+
+        setAvailableCopies(book.getId(), 3);
+
+        Book updated = repository.updateBookCopies(book.getId(), 2);
+
+        assertEquals(2, updated.getTotalCopies());
+        assertEquals(0, updated.getAvailableCopies());
+    }
+
+    /**
+     * Verifies rejection of inventory below borrowed copies.
+     *
+     * @throws SQLException if test setup fails
+     */
+    @Test
+    void shouldRejectTotalBelowBorrowedCopies()
+            throws SQLException {
+
+        Book book = repository.addBook(title, "Robert Martin", 5);
+
+        setAvailableCopies(book.getId(), 3);
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> repository.updateBookCopies(book.getId(), 1));
+
+        String sql = """
+                SELECT total_copies, available_copies
+                FROM book
+                WHERE id = ?
+                """;
+
+        try (Connection connection = database.getConnection();
+            PreparedStatement statement =
+                    connection.prepareStatement(sql)) {
+
+            statement.setLong(1, book.getId());
+
+            try (ResultSet result = statement.executeQuery()) {
+                assertTrue(result.next());
+                assertEquals(5, result.getInt("total_copies"));
+                assertEquals(3, result.getInt("available_copies"));
+            }
+        }
+    }
+
+    /**
+     * Verifies rejection of negative inventory.
+     *
+     * @throws SQLException if test setup fails
+     */
+    @Test
+    void shouldRejectNegativeUpdatedCopies()
+            throws SQLException {
+
+        Book book = repository.addBook(title, "Robert Martin", 5);
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> repository.updateBookCopies(book.getId(), -1));
+    }
+
+    /**
+     * Verifies rejection of a nonexistent book.
+     */
+    @Test
+    void shouldRejectNonexistentBookUpdate() {
+
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> repository.updateBookCopies(-1, 5));
+    }
+
+    /**
+     * Verifies inventory can be reduced to zero.
+     *
+     * @throws SQLException if a database operation fails
+     */
+    @Test
+    void shouldAllowReducingCopiesToZero()
+            throws SQLException {
+
+        Book book = repository.addBook(title, "Robert Martin", 5);
+
+        Book updated = repository.updateBookCopies(book.getId(), 0);
+
+        assertEquals(0, updated.getTotalCopies());
+        assertEquals(0, updated.getAvailableCopies());
+    }
+
+    /**
+     * Verifies updated inventory is persisted.
+     *
+     * @throws SQLException if a database operation fails
+     */
+    @Test
+    void shouldPersistUpdatedCopies() throws SQLException {
+
+        Book book = repository.addBook(title, "Robert Martin", 5);
+
+        repository.updateBookCopies(book.getId(), 8);
+
+        String sql = """
+                SELECT total_copies, available_copies
+                FROM book
+                WHERE id = ?
+                """;
+
+        try (Connection connection = database.getConnection();
+            PreparedStatement statement =
+                    connection.prepareStatement(sql)) {
+
+            statement.setLong(1, book.getId());
+
+            try (ResultSet result = statement.executeQuery()) {
+
+                assertTrue(result.next());
+                assertEquals(8, result.getInt("total_copies"));
+                assertEquals(8, result.getInt("available_copies"));
+            }
+        }
+    }
+
+
+    /**
+     * Simulates unavailable copies for inventory testing.
+     *
+     * @param bookId the book ID
+     * @param availableCopies the available copies
+     * @throws SQLException if the update fails
+     */
+    private void setAvailableCopies(long bookId, int availableCopies)
+            throws SQLException {
+
+        String sql = """
+                UPDATE book
+                SET available_copies = ?
+                WHERE id = ?
+                """;
+
+        try (Connection connection = database.getConnection();
+            PreparedStatement statement =
+                    connection.prepareStatement(sql)) {
+
+            statement.setInt(1, availableCopies);
+            statement.setLong(2, bookId);
+
+            assertEquals(1, statement.executeUpdate());
+        }
+    }
 }

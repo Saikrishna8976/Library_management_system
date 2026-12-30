@@ -30,6 +30,23 @@ public class BookRepository {
                       total_copies, available_copies
             """;
 
+    private static final String UPDATE_BOOK_COPIES = """
+            UPDATE book
+            SET total_copies = ?,
+                available_copies =
+                    ? - (total_copies - available_copies)
+            WHERE id = ?
+              AND ? >= (total_copies - available_copies)
+            RETURNING id, title, author,
+                      total_copies, available_copies
+            """;
+
+    private static final String CHECK_BOOK_EXISTS = """
+            SELECT 1
+            FROM book
+            WHERE id = ?
+            """;
+
     private final DatabaseConnection database;
 
     /**
@@ -48,7 +65,7 @@ public class BookRepository {
      *
      * @param title the book title
      * @param author the book author
-     * @param totalCopies the total number of copies
+     * @param totalCopies the total copies
      * @return the created book
      * @throws IllegalArgumentException if input is invalid
      * @throws SQLException if insertion fails
@@ -98,11 +115,107 @@ public class BookRepository {
     }
 
     /**
+     * Updates total copies while preserving borrowed copies.
+     *
+     * @param bookId the book ID
+     * @param newTotalCopies the new total copies
+     * @return the updated book
+     * @throws IllegalArgumentException if the update is invalid
+     * @throws SQLException if the update fails
+     */
+    public Book updateBookCopies(long bookId, int newTotalCopies)
+            throws SQLException {
+
+        validateCopies(newTotalCopies);
+
+        Book updatedBook = null;
+
+        try (Connection connection = database.getConnection();
+             PreparedStatement statement =
+                     connection.prepareStatement(
+                             UPDATE_BOOK_COPIES)) {
+
+            statement.setInt(1, newTotalCopies);
+            statement.setInt(2, newTotalCopies);
+            statement.setLong(3, bookId);
+            statement.setInt(4, newTotalCopies);
+
+            try (ResultSet result = statement.executeQuery()) {
+
+                if (result.next()) {
+                    updatedBook = mapBook(result);
+                }
+            }
+
+            if (updatedBook == null) {
+
+                String message;
+
+                if (!bookExists(connection, bookId)) {
+
+                    message = MessageUtil.getMessage(
+                            "book.not.found");
+
+                } else {
+
+                    message = MessageUtil.getMessage(
+                            "book.update.below.borrowed");
+                }
+
+                LOGGER.warn("{} Book ID: {}", message, bookId);
+
+                throw new IllegalArgumentException(message);
+            }
+
+        } catch (SQLException exception) {
+
+            LOGGER.error("{} Book ID: {}, SQLSTATE: {}",
+                    MessageUtil.getMessage("book.update.failed"),
+                    bookId,
+                    exception.getSQLState());
+
+            throw exception;
+        }
+
+        LOGGER.info("{} Book ID: {}, Total: {}, Available: {}",
+                MessageUtil.getMessage("book.update.success"),
+                updatedBook.getId(),
+                updatedBook.getTotalCopies(),
+                updatedBook.getAvailableCopies());
+
+        return updatedBook;
+    }
+
+    /**
+     * Checks whether a book exists.
+     *
+     * @param connection the database connection
+     * @param bookId the book ID
+     * @return true if the book exists
+     * @throws SQLException if the query fails
+     */
+    private boolean bookExists(Connection connection, long bookId)
+            throws SQLException {
+
+        try (PreparedStatement statement =
+                     connection.prepareStatement(
+                             CHECK_BOOK_EXISTS)) {
+
+            statement.setLong(1, bookId);
+
+            try (ResultSet result = statement.executeQuery()) {
+
+                return result.next();
+            }
+        }
+    }
+
+    /**
      * Validates book registration details.
      *
      * @param title the book title
      * @param author the book author
-     * @param totalCopies the total number of copies
+     * @param totalCopies the total copies
      * @throws IllegalArgumentException if input is invalid
      */
     private void validateBook(String title, String author,
@@ -122,7 +235,18 @@ public class BookRepository {
                             "book.author.invalid"));
         }
 
-        if (totalCopies < 0) {
+        validateCopies(totalCopies);
+    }
+
+    /**
+     * Validates the book copy count.
+     *
+     * @param copies the number of copies
+     * @throws IllegalArgumentException if copies are negative
+     */
+    private void validateCopies(int copies) {
+
+        if (copies < 0) {
 
             throw new IllegalArgumentException(
                     MessageUtil.getMessage(
