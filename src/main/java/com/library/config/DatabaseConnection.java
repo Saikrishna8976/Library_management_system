@@ -34,18 +34,24 @@ public class DatabaseConnection {
             String url, String username, String password) {
 
         if (url == null || url.isBlank()) {
+
             throw new IllegalArgumentException(
-                    MessageUtil.getMessage("database.url.invalid"));
+                    MessageUtil.getMessage(
+                            "database.url.invalid"));
         }
 
         if (username == null || username.isBlank()) {
+
             throw new IllegalArgumentException(
-                    MessageUtil.getMessage("database.username.invalid"));
+                    MessageUtil.getMessage(
+                            "database.username.invalid"));
         }
 
         if (password == null || password.isBlank()) {
+
             throw new IllegalArgumentException(
-                    MessageUtil.getMessage("database.password.invalid"));
+                    MessageUtil.getMessage(
+                            "database.password.invalid"));
         }
 
         this.url = url;
@@ -54,19 +60,37 @@ public class DatabaseConnection {
     }
 
     /**
-     * Establishes a database connection.
+     * Creates a connection provider using environment variables.
+     *
+     * @return the application database connection provider
+     * @throws IllegalArgumentException if configuration is invalid
+     */
+    public static DatabaseConnection fromEnvironment() {
+
+        return new DatabaseConnection(
+                System.getenv("DB_URL"),
+                System.getenv("DB_USER"),
+                System.getenv("DB_PASSWORD"));
+    }
+
+    /**
+     * Establishes a new database connection.
      *
      * @return the database connection
      * @throws SQLException if the connection fails
      */
     public Connection getConnection() throws SQLException {
+
+        String successMessage = MessageUtil.getMessage(
+                "database.connection.success");
+
         try {
+
             Connection connection =
                     DriverManager.getConnection(
                             url, username, password);
 
-            LOGGER.debug(MessageUtil.getMessage(
-                    "database.connection.success"));
+            LOGGER.debug(successMessage);
 
             return connection;
 

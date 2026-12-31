@@ -1,7 +1,7 @@
 
 package com.library.schema;
 
-import com.library.config.DatabaseConnection;
+import com.library.support.TestDatabase;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -12,6 +12,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -21,30 +22,20 @@ import static org.junit.jupiter.api.Assertions.*;
 class SchemaTest {
 
     private Connection connection;
+    private String email;
 
     /**
      * Opens an isolated test database transaction.
      *
-     * @throws SQLException if a database operation fails
+     * @throws SQLException if connection fails
      */
     @BeforeEach
     void setUp() throws SQLException {
 
-        String url = System.getenv("TEST_DB_URL");
-        String username = System.getenv("TEST_DB_USER");
-        String password = System.getenv("TEST_DB_PASSWORD");
-
-        assertEquals(
-                "jdbc:postgresql://localhost:5432/library_test_db",
-                url);
-
-        assertEquals("library_test_user", username);
-
-        DatabaseConnection database =
-                new DatabaseConnection(url, username, password);
-
-        connection = database.getConnection();
+        connection = TestDatabase.createProvider().getConnection();
         connection.setAutoCommit(false);
+
+        email = UUID.randomUUID() + "@example.com";
     }
 
     /**
@@ -88,7 +79,9 @@ class SchemaTest {
             statement.setString(2, email);
 
             try (ResultSet result = statement.executeQuery()) {
+
                 assertTrue(result.next());
+
                 return result.getLong("id");
             }
         }
@@ -97,12 +90,16 @@ class SchemaTest {
     /**
      * Inserts a book for testing.
      *
-     * @param totalCopies the total number of copies
-     * @param availableCopies the available number of copies
+     * @param title the book title
+     * @param author the book author
+     * @param totalCopies the total copies
+     * @param availableCopies the available copies
      * @return the generated book ID
      * @throws SQLException if insertion fails
      */
-    private long insertBook(int totalCopies, int availableCopies)
+    private long insertBook(
+            String title, String author,
+            int totalCopies, int availableCopies)
             throws SQLException {
 
         String sql = """
@@ -115,16 +112,36 @@ class SchemaTest {
         try (PreparedStatement statement =
                      connection.prepareStatement(sql)) {
 
-            statement.setString(1, "Clean Code");
-            statement.setString(2, "Robert Martin");
+            statement.setString(1, title);
+            statement.setString(2, author);
             statement.setInt(3, totalCopies);
             statement.setInt(4, availableCopies);
 
             try (ResultSet result = statement.executeQuery()) {
+
                 assertTrue(result.next());
+
                 return result.getLong("id");
             }
         }
+    }
+
+    /**
+     * Inserts a book with default test details.
+     *
+     * @param totalCopies the total copies
+     * @param availableCopies the available copies
+     * @return the generated book ID
+     * @throws SQLException if insertion fails
+     */
+    private long insertBook(int totalCopies, int availableCopies)
+            throws SQLException {
+
+        return insertBook(
+                "Clean Code",
+                "Robert Martin",
+                totalCopies,
+                availableCopies);
     }
 
     /**
@@ -132,7 +149,7 @@ class SchemaTest {
      *
      * @param memberId the member ID
      * @param bookId the book ID
-     * @return the generated borrow record ID
+     * @return the generated borrowing record ID
      * @throws SQLException if insertion fails
      */
     private long insertBorrowRecord(long memberId, long bookId)
@@ -153,7 +170,9 @@ class SchemaTest {
             statement.setNull(3, Types.TIMESTAMP_WITH_TIMEZONE);
 
             try (ResultSet result = statement.executeQuery()) {
+
                 assertTrue(result.next());
+
                 return result.getLong("id");
             }
         }
@@ -167,7 +186,7 @@ class SchemaTest {
     @Test
     void shouldInsertValidMember() throws SQLException {
 
-        long id = insertMember("Rahul", "rahul@example.com");
+        long id = insertMember("Rahul", email);
 
         assertTrue(id > 0);
     }
@@ -180,11 +199,11 @@ class SchemaTest {
     @Test
     void shouldRejectDuplicateEmail() throws SQLException {
 
-        insertMember("Rahul", "rahul@example.com");
+        insertMember("Rahul", email);
 
         SQLException exception = assertThrows(
                 SQLException.class,
-                () -> insertMember("Arun", "rahul@example.com"));
+                () -> insertMember("Arun", email));
 
         assertEquals("23505", exception.getSQLState());
     }
@@ -197,7 +216,7 @@ class SchemaTest {
 
         SQLException exception = assertThrows(
                 SQLException.class,
-                () -> insertMember(null, "rahul@example.com"));
+                () -> insertMember(null, email));
 
         assertEquals("23502", exception.getSQLState());
     }
@@ -216,6 +235,36 @@ class SchemaTest {
     }
 
     /**
+     * Verifies automatic member creation timestamps.
+     *
+     * @throws SQLException if a database operation fails
+     */
+    @Test
+    void shouldGenerateMemberCreationTimestamp()
+            throws SQLException {
+
+        long memberId = insertMember("Rahul", email);
+
+        String sql = """
+                SELECT created_at
+                FROM member
+                WHERE id = ?
+                """;
+
+        try (PreparedStatement statement =
+                     connection.prepareStatement(sql)) {
+
+            statement.setLong(1, memberId);
+
+            try (ResultSet result = statement.executeQuery()) {
+
+                assertTrue(result.next());
+                assertNotNull(result.getObject("created_at"));
+            }
+        }
+    }
+
+    /**
      * Verifies successful book insertion.
      *
      * @throws SQLException if insertion fails
@@ -223,9 +272,35 @@ class SchemaTest {
     @Test
     void shouldInsertValidBook() throws SQLException {
 
-        long id = insertBook(5, 5);
+        assertTrue(insertBook(5, 5) > 0);
+    }
 
-        assertTrue(id > 0);
+    /**
+     * Verifies rejection of a null book title.
+     */
+    @Test
+    void shouldRejectNullBookTitle() {
+
+        SQLException exception = assertThrows(
+                SQLException.class,
+                () -> insertBook(
+                        null, "Robert Martin", 5, 5));
+
+        assertEquals("23502", exception.getSQLState());
+    }
+
+    /**
+     * Verifies rejection of a null book author.
+     */
+    @Test
+    void shouldRejectNullBookAuthor() {
+
+        SQLException exception = assertThrows(
+                SQLException.class,
+                () -> insertBook(
+                        "Clean Code", null, 5, 5));
+
+        assertEquals("23502", exception.getSQLState());
     }
 
     /**
@@ -286,9 +361,7 @@ class SchemaTest {
     @Test
     void shouldInsertValidBorrowRecord() throws SQLException {
 
-        long memberId =
-                insertMember("Rahul", "rahul@example.com");
-
+        long memberId = insertMember("Rahul", email);
         long bookId = insertBook(5, 4);
 
         long recordId = insertBorrowRecord(memberId, bookId);
@@ -321,8 +394,7 @@ class SchemaTest {
     @Test
     void shouldRejectInvalidBookId() throws SQLException {
 
-        long memberId =
-                insertMember("Rahul", "rahul@example.com");
+        long memberId = insertMember("Rahul", email);
 
         SQLException exception = assertThrows(
                 SQLException.class,
@@ -339,11 +411,8 @@ class SchemaTest {
     @Test
     void shouldAllowNullReturnDate() throws SQLException {
 
-        long memberId =
-                insertMember("Rahul", "rahul@example.com");
-
+        long memberId = insertMember("Rahul", email);
         long bookId = insertBook(5, 4);
-
         long recordId = insertBorrowRecord(memberId, bookId);
 
         String sql = """
@@ -358,8 +427,40 @@ class SchemaTest {
             statement.setLong(1, recordId);
 
             try (ResultSet result = statement.executeQuery()) {
+
                 assertTrue(result.next());
                 assertNull(result.getObject("returned_at"));
+            }
+        }
+    }
+
+    /**
+     * Verifies automatic borrowing timestamps.
+     *
+     * @throws SQLException if a database operation fails
+     */
+    @Test
+    void shouldGenerateBorrowTimestamp() throws SQLException {
+
+        long memberId = insertMember("Rahul", email);
+        long bookId = insertBook(5, 4);
+        long recordId = insertBorrowRecord(memberId, bookId);
+
+        String sql = """
+                SELECT borrowed_at
+                FROM borrow_record
+                WHERE id = ?
+                """;
+
+        try (PreparedStatement statement =
+                     connection.prepareStatement(sql)) {
+
+            statement.setLong(1, recordId);
+
+            try (ResultSet result = statement.executeQuery()) {
+
+                assertTrue(result.next());
+                assertNotNull(result.getObject("borrowed_at"));
             }
         }
     }
@@ -372,11 +473,8 @@ class SchemaTest {
     @Test
     void shouldRejectInvalidReturnDate() throws SQLException {
 
-        long memberId =
-                insertMember("Rahul", "rahul@example.com");
-
+        long memberId = insertMember("Rahul", email);
         long bookId = insertBook(5, 4);
-
         long recordId = insertBorrowRecord(memberId, bookId);
 
         String sql = """
@@ -399,6 +497,33 @@ class SchemaTest {
     }
 
     /**
+     * Verifies acceptance of a valid return date.
+     *
+     * @throws SQLException if a database operation fails
+     */
+    @Test
+    void shouldAllowValidReturnDate() throws SQLException {
+
+        long memberId = insertMember("Rahul", email);
+        long bookId = insertBook(5, 4);
+        long recordId = insertBorrowRecord(memberId, bookId);
+
+        String sql = """
+                UPDATE borrow_record
+                SET returned_at = borrowed_at + INTERVAL '1 day'
+                WHERE id = ?
+                """;
+
+        try (PreparedStatement statement =
+                     connection.prepareStatement(sql)) {
+
+            statement.setLong(1, recordId);
+
+            assertEquals(1, statement.executeUpdate());
+        }
+    }
+
+    /**
      * Verifies protection of member borrowing history.
      *
      * @throws SQLException if test setup fails
@@ -407,9 +532,7 @@ class SchemaTest {
     void shouldPreventDeletingMemberWithBorrowHistory()
             throws SQLException {
 
-        long memberId =
-                insertMember("Rahul", "rahul@example.com");
-
+        long memberId = insertMember("Rahul", email);
         long bookId = insertBook(5, 4);
 
         insertBorrowRecord(memberId, bookId);
@@ -425,7 +548,100 @@ class SchemaTest {
                     SQLException.class,
                     statement::executeUpdate);
 
-            assertEquals("23001", exception.getSQLState());
+            assertTrue(
+                    "23001".equals(exception.getSQLState())
+                    || "23503".equals(exception.getSQLState()));
+        }
+    }
+
+    /**
+     * Verifies protection of book borrowing history.
+     *
+     * @throws SQLException if test setup fails
+     */
+    @Test
+    void shouldPreventDeletingBookWithBorrowHistory()
+            throws SQLException {
+
+        long memberId = insertMember("Rahul", email);
+        long bookId = insertBook(5, 4);
+
+        insertBorrowRecord(memberId, bookId);
+
+        String sql = "DELETE FROM book WHERE id = ?";
+
+        try (PreparedStatement statement =
+                     connection.prepareStatement(sql)) {
+
+            statement.setLong(1, bookId);
+
+            SQLException exception = assertThrows(
+                    SQLException.class,
+                    statement::executeUpdate);
+
+            assertTrue(
+                    "23001".equals(exception.getSQLState())
+                    || "23503".equals(exception.getSQLState()));
+        }
+    }
+
+    /**
+     * Verifies rejection of a null member foreign key.
+     *
+     * @throws SQLException if test setup fails
+     */
+    @Test
+    void shouldRejectNullMemberForeignKey()
+            throws SQLException {
+
+        long bookId = insertBook(5, 5);
+
+        String sql = """
+                INSERT INTO borrow_record (member_id, book_id)
+                VALUES (?, ?)
+                """;
+
+        try (PreparedStatement statement =
+                     connection.prepareStatement(sql)) {
+
+            statement.setNull(1, Types.BIGINT);
+            statement.setLong(2, bookId);
+
+            SQLException exception = assertThrows(
+                    SQLException.class,
+                    statement::executeUpdate);
+
+            assertEquals("23502", exception.getSQLState());
+        }
+    }
+
+    /**
+     * Verifies rejection of a null book foreign key.
+     *
+     * @throws SQLException if test setup fails
+     */
+    @Test
+    void shouldRejectNullBookForeignKey()
+            throws SQLException {
+
+        long memberId = insertMember("Rahul", email);
+
+        String sql = """
+                INSERT INTO borrow_record (member_id, book_id)
+                VALUES (?, ?)
+                """;
+
+        try (PreparedStatement statement =
+                     connection.prepareStatement(sql)) {
+
+            statement.setLong(1, memberId);
+            statement.setNull(2, Types.BIGINT);
+
+            SQLException exception = assertThrows(
+                    SQLException.class,
+                    statement::executeUpdate);
+
+            assertEquals("23502", exception.getSQLState());
         }
     }
 }

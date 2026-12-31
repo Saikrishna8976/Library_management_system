@@ -1,8 +1,8 @@
 
 package com.library.util;
 
-import java.util.ResourceBundle;
 import java.util.MissingResourceException;
+import java.util.ResourceBundle;
 
 /**
  * Provides access to application messages.
@@ -27,6 +27,7 @@ public final class MessageUtil {
      * @throws NullPointerException if the key is null
      */
     public static String getMessage(String key) {
+
         return MESSAGES.getString(key);
     }
 }

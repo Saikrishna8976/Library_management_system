@@ -1,10 +1,12 @@
 
--- Library Management System database schema
+-- Library Management System relational schema.
+-- Execute separately in library_db and library_test_db.
+-- Run only when initializing an empty database.
 
 BEGIN;
 
--- Member table
-CREATE TABLE member (
+-- Member entity.
+CREATE TABLE public.member (
 
     id BIGINT GENERATED ALWAYS AS IDENTITY,
 
@@ -22,8 +24,8 @@ CREATE TABLE member (
         UNIQUE (email)
 );
 
--- Book table
-CREATE TABLE book (
+-- Book entity.
+CREATE TABLE public.book (
 
     id BIGINT GENERATED ALWAYS AS IDENTITY,
 
@@ -48,8 +50,8 @@ CREATE TABLE book (
         CHECK (available_copies <= total_copies)
 );
 
--- Borrow record table
-CREATE TABLE borrow_record (
+-- Borrowing record entity.
+CREATE TABLE public.borrow_record (
 
     id BIGINT GENERATED ALWAYS AS IDENTITY,
 
@@ -67,12 +69,12 @@ CREATE TABLE borrow_record (
 
     CONSTRAINT fk_borrow_record_member
         FOREIGN KEY (member_id)
-        REFERENCES member(id)
+        REFERENCES public.member(id)
         ON DELETE RESTRICT,
 
     CONSTRAINT fk_borrow_record_book
         FOREIGN KEY (book_id)
-        REFERENCES book(id)
+        REFERENCES public.book(id)
         ON DELETE RESTRICT,
 
     CONSTRAINT chk_borrow_return_date

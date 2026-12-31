@@ -18,8 +18,8 @@ public final class Book {
      * @param id the book ID
      * @param title the book title
      * @param author the book author
-     * @param totalCopies the total number of copies
-     * @param availableCopies the available number of copies
+     * @param totalCopies the total copies
+     * @param availableCopies the available copies
      */
     public Book(long id, String title, String author,
                 int totalCopies, int availableCopies) {
@@ -74,5 +74,23 @@ public final class Book {
      */
     public int getAvailableCopies() {
         return availableCopies;
+    }
+
+    /**
+     * Retrieves the number of borrowed copies.
+     *
+     * @return the borrowed copies
+     */
+    public int getBorrowedCopies() {
+        return totalCopies - availableCopies;
+    }
+
+    /**
+     * Checks whether the book is available.
+     *
+     * @return true if at least one copy is available
+     */
+    public boolean isAvailable() {
+        return availableCopies > 0;
     }
 }

@@ -38,7 +38,6 @@ public class MemberRepository {
      * @throws NullPointerException if the provider is null
      */
     public MemberRepository(DatabaseConnection database) {
-
         this.database = Objects.requireNonNull(database);
     }
 
@@ -86,7 +85,8 @@ public class MemberRepository {
             } else {
 
                 LOGGER.error("{} SQLSTATE: {}",
-                        MessageUtil.getMessage("member.add.failed"),
+                        MessageUtil.getMessage(
+                                "member.add.failed"),
                         exception.getSQLState());
             }
 
@@ -112,13 +112,15 @@ public class MemberRepository {
         if (name == null || name.isBlank()) {
 
             throw new IllegalArgumentException(
-                    MessageUtil.getMessage("member.name.invalid"));
+                    MessageUtil.getMessage(
+                            "member.name.invalid"));
         }
 
         if (email == null || email.isBlank()) {
 
             throw new IllegalArgumentException(
-                    MessageUtil.getMessage("member.email.invalid"));
+                    MessageUtil.getMessage(
+                            "member.email.invalid"));
         }
     }
 

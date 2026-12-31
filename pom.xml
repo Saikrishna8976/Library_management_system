@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="UTF-8"?>
-
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0
@@ -7,33 +6,74 @@
 
     <modelVersion>4.0.0</modelVersion>
 
+    <!-- Project information -->
     <groupId>com.library</groupId>
     <artifactId>library-management-system</artifactId>
     <version>1.0-SNAPSHOT</version>
-
-    <name>Library Management System</name>
     <packaging>jar</packaging>
 
-    <properties>
-        <maven.compiler.release>17</maven.compiler.release>
-        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <name>Library Management System</name>
 
-        <postgresql.version>42.7.8</postgresql.version>
-        <junit.version>5.13.4</junit.version>
+    <description>
+        Library Management System persistence layer using
+        Java, PostgreSQL, JDBC and Test-Driven Development.
+    </description>
+
+    <!-- Project properties -->
+    <properties>
+
+        <maven.compiler.release>17</maven.compiler.release>
+
+        <project.build.sourceEncoding>
+            UTF-8
+        </project.build.sourceEncoding>
+
+        <project.reporting.outputEncoding>
+            UTF-8
+        </project.reporting.outputEncoding>
+
+        <!-- Dependency versions -->
+        <postgresql.version>42.7.7</postgresql.version>
+        <junit.version>5.12.2</junit.version>
         <slf4j.version>2.0.17</slf4j.version>
         <logback.version>1.5.18</logback.version>
+
+        <!-- Plugin versions -->
+        <compiler.plugin.version>3.14.0</compiler.plugin.version>
+        <surefire.plugin.version>3.5.3</surefire.plugin.version>
+        <javadoc.plugin.version>3.11.2</javadoc.plugin.version>
+        <exec.plugin.version>3.5.0</exec.plugin.version>
+        <jar.plugin.version>3.4.2</jar.plugin.version>
+        <resources.plugin.version>3.3.1</resources.plugin.version>
+        <clean.plugin.version>3.4.1</clean.plugin.version>
+
     </properties>
 
+    <!-- Project dependencies -->
     <dependencies>
 
-        <!-- PostgreSQL JDBC Driver -->
+        <!-- PostgreSQL JDBC driver -->
         <dependency>
             <groupId>org.postgresql</groupId>
             <artifactId>postgresql</artifactId>
             <version>${postgresql.version}</version>
         </dependency>
 
-        <!-- JUnit 5 -->
+        <!-- SLF4J logging API -->
+        <dependency>
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-api</artifactId>
+            <version>${slf4j.version}</version>
+        </dependency>
+
+        <!-- Logback logging implementation -->
+        <dependency>
+            <groupId>ch.qos.logback</groupId>
+            <artifactId>logback-classic</artifactId>
+            <version>${logback.version}</version>
+        </dependency>
+
+        <!-- JUnit 5 testing framework -->
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>
@@ -41,65 +81,278 @@
             <scope>test</scope>
         </dependency>
 
-        <!-- SLF4J Logging API -->
-        <dependency>
-            <groupId>org.slf4j</groupId>
-            <artifactId>slf4j-api</artifactId>
-            <version>${slf4j.version}</version>
-        </dependency>
-
-        <!-- Logback Logging Implementation -->
-        <dependency>
-            <groupId>ch.qos.logback</groupId>
-            <artifactId>logback-classic</artifactId>
-            <version>${logback.version}</version>
-            <scope>runtime</scope>
-        </dependency>
-
     </dependencies>
 
+    <!-- Build configuration -->
     <build>
+
+        <finalName>
+            library-management-system-${project.version}
+        </finalName>
+
+        <!-- Application resources -->
+        <resources>
+
+            <resource>
+                <directory>src/main/resources</directory>
+
+                <filtering>false</filtering>
+
+                <excludes>
+                    <exclude>*.example</exclude>
+                </excludes>
+
+            </resource>
+
+        </resources>
+
+        <!-- Test resources -->
+        <testResources>
+
+            <testResource>
+                <directory>src/test/resources</directory>
+                <filtering>false</filtering>
+            </testResource>
+
+        </testResources>
+
         <plugins>
 
-            <!-- Java Compiler -->
+            <!-- Maven Clean Plugin -->
             <plugin>
+
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-clean-plugin</artifactId>
+                <version>${clean.plugin.version}</version>
+
+            </plugin>
+
+            <!-- Maven Resources Plugin -->
+            <plugin>
+
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-resources-plugin</artifactId>
+                <version>${resources.plugin.version}</version>
+
+                <configuration>
+                    <encoding>UTF-8</encoding>
+                </configuration>
+
+            </plugin>
+
+            <!-- Java compiler configuration -->
+            <plugin>
+
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
-                <version>3.14.0</version>
+                <version>${compiler.plugin.version}</version>
+
+                <configuration>
+
+                    <release>${maven.compiler.release}</release>
+
+                    <encoding>
+                        ${project.build.sourceEncoding}
+                    </encoding>
+
+                </configuration>
+
             </plugin>
 
-            <!-- JUnit Test Execution -->
+            <!-- JUnit test execution -->
             <plugin>
+
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
-                <version>3.5.3</version>
+                <version>${surefire.plugin.version}</version>
+
+                <configuration>
+
+                    <useModulePath>false</useModulePath>
+
+                    <failIfNoTests>true</failIfNoTests>
+
+                    <testFailureIgnore>false</testFailureIgnore>
+
+                    <trimStackTrace>false</trimStackTrace>
+
+                    <reportsDirectory>
+                        ${project.build.directory}/surefire-reports
+                    </reportsDirectory>
+
+                    <systemPropertyVariables>
+
+                        <file.encoding>UTF-8</file.encoding>
+
+                        <junit.jupiter.execution.parallel.enabled>
+                            false
+                        </junit.jupiter.execution.parallel.enabled>
+
+                    </systemPropertyVariables>
+
+                </configuration>
+
             </plugin>
 
-            <!-- Javadoc Generation -->
+            <!-- HTML test report generation -->
             <plugin>
-                <groupId>org.apache.maven.plugins</groupId>
-                <artifactId>maven-javadoc-plugin</artifactId>
-                <version>3.11.2</version>
-            </plugin>
 
-            <!-- HTML Test Report Generation -->
-            <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-report-plugin</artifactId>
-                <version>3.5.3</version>
+                <version>${surefire.plugin.version}</version>
+
+                <configuration>
+
+                    <outputDirectory>
+                        ${project.build.directory}/site
+                    </outputDirectory>
+
+                    <outputName>surefire-report</outputName>
+
+                    <showSuccess>true</showSuccess>
+
+                </configuration>
 
                 <executions>
+
                     <execution>
-                        <id>generate-test-report</id>
+
+                        <id>generate-html-test-report</id>
+
                         <phase>verify</phase>
+
                         <goals>
                             <goal>report-only</goal>
                         </goals>
+
                     </execution>
+
                 </executions>
+
+            </plugin>
+
+            <!-- Javadoc generation -->
+            <plugin>
+
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-javadoc-plugin</artifactId>
+                <version>${javadoc.plugin.version}</version>
+
+                <configuration>
+
+                    <source>17</source>
+
+                    <encoding>UTF-8</encoding>
+
+                    <docencoding>UTF-8</docencoding>
+
+                    <charset>UTF-8</charset>
+
+                    <show>private</show>
+
+                    <author>false</author>
+
+                    <version>false</version>
+
+                    <doclint>all</doclint>
+
+                    <failOnError>true</failOnError>
+
+                    <failOnWarnings>false</failOnWarnings>
+
+                    <windowtitle>
+                        Library Management System API
+                    </windowtitle>
+
+                    <doctitle>
+                        Library Management System Documentation
+                    </doctitle>
+
+                </configuration>
+
+                <executions>
+
+                    <execution>
+
+                        <id>generate-application-javadoc</id>
+
+                        <phase>verify</phase>
+
+                        <goals>
+                            <goal>javadoc</goal>
+                        </goals>
+
+                    </execution>
+
+                    <execution>
+
+                        <id>generate-test-javadoc</id>
+
+                        <phase>verify</phase>
+
+                        <goals>
+                            <goal>test-javadoc</goal>
+                        </goals>
+
+                    </execution>
+
+                </executions>
+
+            </plugin>
+
+            <!-- JAR generation -->
+            <plugin>
+
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-jar-plugin</artifactId>
+                <version>${jar.plugin.version}</version>
+
+                <configuration>
+
+                    <archive>
+
+                        <manifest>
+
+                            <mainClass>
+                                com.library.Main
+                            </mainClass>
+
+                        </manifest>
+
+                    </archive>
+
+                </configuration>
+
+            </plugin>
+
+            <!-- Application execution -->
+            <plugin>
+
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <version>${exec.plugin.version}</version>
+
+                <configuration>
+
+                    <mainClass>com.library.Main</mainClass>
+
+                    <classpathScope>runtime</classpathScope>
+
+                </configuration>
+
             </plugin>
 
         </plugins>
+
     </build>
+
+    <!-- Project reporting -->
+    <reporting>
+
+        <outputDirectory>
+            ${project.build.directory}/site
+        </outputDirectory>
+
+    </reporting>
 
 </project>

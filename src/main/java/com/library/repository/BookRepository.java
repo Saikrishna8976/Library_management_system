@@ -12,6 +12,9 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -47,6 +50,14 @@ public class BookRepository {
             WHERE id = ?
             """;
 
+    private static final String SELECT_AVAILABLE_BOOKS = """
+            SELECT id, title, author,
+                   total_copies, available_copies
+            FROM book
+            WHERE available_copies > ?
+            ORDER BY id ASC
+            """;
+
     private final DatabaseConnection database;
 
     /**
@@ -56,7 +67,6 @@ public class BookRepository {
      * @throws NullPointerException if the provider is null
      */
     public BookRepository(DatabaseConnection database) {
-
         this.database = Objects.requireNonNull(database);
     }
 
@@ -70,10 +80,13 @@ public class BookRepository {
      * @throws IllegalArgumentException if input is invalid
      * @throws SQLException if insertion fails
      */
-    public Book addBook(String title, String author,
-                        int totalCopies) throws SQLException {
-
+    public Book addBook(
+            String title, String author, int totalCopies)
+            throws SQLException {
+        
+        LOGGER.debug(MessageUtil.getMessage("book.flow.start"));
         validateBook(title, author, totalCopies);
+        LOGGER.debug(MessageUtil.getMessage("book.flow.validated"));
 
         Book book;
 
@@ -89,6 +102,7 @@ public class BookRepository {
             try (ResultSet result = statement.executeQuery()) {
 
                 if (!result.next()) {
+
                     throw new SQLException(
                             MessageUtil.getMessage(
                                     "book.add.failed"));
@@ -123,7 +137,8 @@ public class BookRepository {
      * @throws IllegalArgumentException if the update is invalid
      * @throws SQLException if the update fails
      */
-    public Book updateBookCopies(long bookId, int newTotalCopies)
+    public Book updateBookCopies(
+            long bookId, int newTotalCopies)
             throws SQLException {
 
         validateCopies(newTotalCopies);
@@ -170,7 +185,8 @@ public class BookRepository {
         } catch (SQLException exception) {
 
             LOGGER.error("{} Book ID: {}, SQLSTATE: {}",
-                    MessageUtil.getMessage("book.update.failed"),
+                    MessageUtil.getMessage(
+                            "book.update.failed"),
                     bookId,
                     exception.getSQLState());
 
@@ -187,14 +203,58 @@ public class BookRepository {
     }
 
     /**
+     * Retrieves all books with available copies.
+     *
+     * @return the available books
+     * @throws SQLException if retrieval fails
+     */
+    public List<Book> viewAvailableBooks()
+            throws SQLException {
+
+        List<Book> books = new ArrayList<>();
+
+        try (Connection connection = database.getConnection();
+             PreparedStatement statement =
+                     connection.prepareStatement(
+                             SELECT_AVAILABLE_BOOKS)) {
+
+            statement.setInt(1, 0);
+
+            try (ResultSet result = statement.executeQuery()) {
+
+                while (result.next()) {
+                    books.add(mapBook(result));
+                }
+            }
+
+        } catch (SQLException exception) {
+
+            LOGGER.error("{} SQLSTATE: {}",
+                    MessageUtil.getMessage(
+                            "book.available.fetch.failed"),
+                    exception.getSQLState());
+
+            throw exception;
+        }
+
+        LOGGER.debug("{} Count: {}",
+                MessageUtil.getMessage(
+                        "book.available.fetch.success"),
+                books.size());
+
+        return books;
+    }
+
+    /**
      * Checks whether a book exists.
      *
      * @param connection the database connection
      * @param bookId the book ID
      * @return true if the book exists
-     * @throws SQLException if the query fails
+     * @throws SQLException if retrieval fails
      */
-    private boolean bookExists(Connection connection, long bookId)
+    private boolean bookExists(
+            Connection connection, long bookId)
             throws SQLException {
 
         try (PreparedStatement statement =
@@ -218,8 +278,8 @@ public class BookRepository {
      * @param totalCopies the total copies
      * @throws IllegalArgumentException if input is invalid
      */
-    private void validateBook(String title, String author,
-                              int totalCopies) {
+    private void validateBook(
+            String title, String author, int totalCopies) {
 
         if (title == null || title.isBlank()) {
 

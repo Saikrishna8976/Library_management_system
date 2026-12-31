@@ -1,17 +1,31 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <configuration>
 
+    <property name="TEST_LOG_PATTERN"
+              value="%d{HH:mm:ss.SSS} %-5level [%thread] %logger{36} - %msg%n"/>
+
+    <!-- Test console logging -->
     <appender name="CONSOLE"
               class="ch.qos.logback.core.ConsoleAppender">
 
         <encoder>
-            <pattern>%d{HH:mm:ss} %-5level %logger{36} - %msg%n</pattern>
+            <charset>UTF-8</charset>
+            <pattern>${TEST_LOG_PATTERN}</pattern>
         </encoder>
 
     </appender>
 
-    <root level="DEBUG">
+    <!-- Library application logging -->
+    <logger name="com.library" level="DEBUG"/>
+
+    <!-- PostgreSQL driver logging -->
+    <logger name="org.postgresql" level="WARN"/>
+
+    <!-- Default test logging -->
+    <root level="INFO">
+
         <appender-ref ref="CONSOLE"/>
+
     </root>
 
 </configuration>

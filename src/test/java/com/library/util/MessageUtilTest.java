@@ -1,6 +1,8 @@
+
 package com.library.util;
 
 import org.junit.jupiter.api.Test;
+
 import java.util.MissingResourceException;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -15,9 +17,9 @@ class MessageUtilTest {
      */
     @Test
     void shouldReturnMessageForValidKey() {
-        String message = MessageUtil.getMessage("book.unavailable");
-
-        assertEquals("No copies are available.", message);
+        assertEquals(
+                "No copies are available.",
+                MessageUtil.getMessage("book.unavailable"));
     }
 
     /**
@@ -25,7 +27,8 @@ class MessageUtilTest {
      */
     @Test
     void shouldThrowExceptionForInvalidKey() {
-        assertThrows(MissingResourceException.class,
+        assertThrows(
+                MissingResourceException.class,
                 () -> MessageUtil.getMessage("invalid.key"));
     }
 
@@ -34,7 +37,8 @@ class MessageUtilTest {
      */
     @Test
     void shouldThrowExceptionForNullKey() {
-        assertThrows(NullPointerException.class,
+        assertThrows(
+                NullPointerException.class,
                 () -> MessageUtil.getMessage(null));
     }
 
@@ -43,7 +47,8 @@ class MessageUtilTest {
      */
     @Test
     void shouldThrowExceptionForEmptyKey() {
-        assertThrows(MissingResourceException.class,
+        assertThrows(
+                MissingResourceException.class,
                 () -> MessageUtil.getMessage(""));
     }
 }

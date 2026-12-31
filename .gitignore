@@ -1,37 +1,110 @@
 
+# ==========================================
 # Maven build output
+# ==========================================
+
 target/
 
+# ==========================================
 # Compiled Java files
+# ==========================================
+
 *.class
 
-# ResourceBundle
+# ==========================================
+# ResourceBundle files
+# ==========================================
+
 messages.properties
 messages_*.properties
+
 !messages.properties.example
 
+# ==========================================
 # Application logs
+# ==========================================
+
 logs/
 *.log
+*.log.gz
 
+# ==========================================
 # Environment variables and credentials
+# ==========================================
+
 .env
 .env.*
 !.env.example
-database.properties
 
+database.properties
+database-test.properties
+credentials.properties
+secrets.properties
+
+# ==========================================
+# Generated documentation and reports
+# ==========================================
+
+/apidocs/
+/testapidocs/
+/surefire-reports/
+/site/
+
+# ==========================================
+# Java runtime error files
+# ==========================================
+
+hs_err_pid*
+replay_pid*
+*.hprof
+
+# ==========================================
 # IntelliJ IDEA
+# ==========================================
+
 .idea/
 *.iml
+*.ipr
+*.iws
+out/
 
+# ==========================================
 # Eclipse
+# ==========================================
+
 .project
 .classpath
 .settings/
+.factorypath
+bin/
 
-# VS Code
+# ==========================================
+# Visual Studio Code
+# ==========================================
+
 .vscode/
 
+# ==========================================
+# NetBeans
+# ==========================================
+
+nbproject/private/
+nbbuild/
+nbdist/
+
+# ==========================================
 # Operating system files
+# ==========================================
+
 .DS_Store
 Thumbs.db
+Desktop.ini
+
+# ==========================================
+# Temporary and backup files
+# ==========================================
+
+*.tmp
+*.bak
+*.swp
+*~
